@@ -1,0 +1,10 @@
+.loomy*
+/bin/
+/dist/
+/build/
+/.mygo/
+mygo_windows_*.syso
+*.test
+.DS_Store
+.work*
+docs/

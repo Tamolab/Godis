@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#E13542" />
+      <stop offset="100%" stop-color="#B51B26" />
+    </linearGradient>
+    <linearGradient id="innerRim" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.28" />
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.06" />
+    </linearGradient>
+  </defs>
+
+  <!-- macOS Rounded Square Base -->
+  <rect x="64" y="64" width="896" height="896" rx="200" ry="200" fill="url(#bgGrad)" />
+  <rect x="78" y="78" width="868" height="868" rx="188" ry="188" fill="none" stroke="url(#innerRim)" stroke-width="6" />
+
+  <!-- Emblem Group: Stylized 'G' + 3 Database Bars -->
+  <g fill="#FFFFFF">
+    <!-- Outer 'G' Arc & Right Terminal -->
+    <path d="M 730 264 L 512 264 C 350 264 236 376 236 516 C 236 656 350 768 512 768 C 588 768 646 738 680 692 L 680 760 L 758 760 L 758 492 L 580 492 L 520 562 L 680 562 C 674 636 606 692 512 692 C 396 692 316 614 316 516 C 316 418 396 340 512 340 L 664 340 Z" />
+
+    <!-- Top Database Bar -->
+    <rect x="388" y="388" width="212" height="58" rx="29" ry="29" />
+
+    <!-- Middle Database Bar -->
+    <rect x="388" y="476" width="146" height="58" rx="29" ry="29" />
+
+    <!-- Bottom Database Bar -->
+    <rect x="388" y="564" width="194" height="58" rx="29" ry="29" />
+  </g>
+</svg>

@@ -1,0 +1,40 @@
+name: Homebrew Tap
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+jobs:
+  bump-cask:
+    # Prereleases stay on GitHub only; stable releases update the tap.
+    if: github.event.release.prerelease == false
+    runs-on: ubuntu-latest
+    env:
+      HOMEBREW_TAP_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Check the tap token
+        if: env.HOMEBREW_TAP_TOKEN == ''
+        run: echo "HOMEBREW_TAP_TOKEN is not set; skipping the Homebrew tap update"
+      - name: Update the cask in badnotes/homebrew-tap
+        if: env.HOMEBREW_TAP_TOKEN != ''
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          version="${TAG#v}"
+          tap="$RUNNER_TEMP/tap"
+          git clone "https://x-access-token:${HOMEBREW_TAP_TOKEN}@github.com/badnotes/homebrew-tap.git" "$tap"
+          scripts/update-homebrew-cask.sh "$version" "$tap"
+          cd "$tap"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Casks/godis.rb
+          if git diff --cached --quiet; then
+            echo "cask already up to date"
+            exit 0
+          fi
+          git commit -m "godis ${version}"
+          git push

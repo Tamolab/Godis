@@ -1,0 +1,87 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      # Integration tests start their own temporary redis-server / redis-cli
+      - name: Install Redis
+        run: sudo apt-get update && sudo apt-get install -y redis-server redis-tools
+      - name: Vet
+        run: |
+          go vet ./...
+          go tool mygo vet
+      - name: Test
+        run: go test -p 1 ./... -race
+
+  package-macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      # macOS signing and dmg creation only run on a macOS runner; build both chip variants separately
+      - name: Package Apple Silicon (arm64) and Intel (amd64)
+        run: go tool mygo build -platform "darwin/arm64,darwin/amd64"
+      - name: Check the macOS artifacts
+        run: |
+          test -d build/darwin-arm64/Godis.app
+          test -d build/darwin-amd64/Godis.app
+          ls build/darwin-arm64/*.dmg
+          ls build/darwin-amd64/*.dmg
+          ls -lh build/darwin-arm64 build/darwin-amd64
+
+  package-linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      # Cross-compiling only proves it compiles; run a real Linux package build here to confirm mygo build produces the binary and installers
+      - name: Package linux/amd64
+        run: go tool mygo build -platform linux/amd64
+      - name: Check the Linux artifacts
+        run: |
+          test -x build/linux-amd64/godis
+          test -f build/linux-amd64/godis-*-linux-amd64.tar.gz
+          test -f build/linux-amd64/godis_*_amd64.deb
+          test -f build/linux-amd64/godis-*-1.x86_64.rpm
+          ls -lh build/linux-amd64
+
+  cross-build:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: darwin, arch: arm64 }
+          - { os: darwin, arch: amd64 }
+          - { os: linux, arch: amd64 }
+          - { os: linux, arch: arm64 }
+          - { os: windows, arch: amd64 }
+          - { os: windows, arch: arm64 }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - name: Compile ${{ matrix.os }}/${{ matrix.arch }}
+        env:
+          CGO_ENABLED: "0"
+          GOOS: ${{ matrix.os }}
+          GOARCH: ${{ matrix.arch }}
+        run: go build -trimpath -tags mygo_noinspector -ldflags "-s -w" -o /dev/null ./cmd/godis

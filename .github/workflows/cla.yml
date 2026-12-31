@@ -1,0 +1,85 @@
+name: CLA check
+
+# Runs in the base repository context; it never checks out or executes PR code.
+on:
+  pull_request_target:
+    types: [opened, edited, synchronize, reopened]
+  issue_comment:
+    types: [created]
+
+permissions:
+  contents: read
+  pull-requests: write
+  statuses: write
+
+jobs:
+  cla:
+    if: github.event_name == 'pull_request_target' || github.event.issue.pull_request
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify CLA acceptance
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const prNumber = context.payload.pull_request?.number || context.payload.issue?.number;
+            const { data: pr } = await github.rest.pulls.get({
+              ...context.repo,
+              pull_number: prNumber,
+            });
+            const author = pr.user.login;
+            const marker = /I have read and accept the Godis Contributor License Agreement/i;
+
+            // 1) Accepted via the PR body or a comment written by the PR author.
+            let accepted = marker.test(pr.body || '');
+            if (!accepted) {
+              const { data: comments } = await github.rest.issues.listComments({
+                ...context.repo,
+                issue_number: prNumber,
+                per_page: 100,
+              });
+              accepted = comments.some(c => c.user?.login === author && marker.test(c.body || ''));
+            }
+
+            // 2) Accepted earlier in CLA-SIGNATURES.md on the default branch.
+            if (!accepted) {
+              try {
+                const { data: file } = await github.rest.repos.getContent({
+                  ...context.repo,
+                  path: 'CLA-SIGNATURES.md',
+                  ref: context.payload.repository.default_branch,
+                });
+                const text = Buffer.from(file.content, 'base64').toString('utf8');
+                const escaped = author.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+                accepted = new RegExp(`\\b${escaped}\\b`, 'i').test(text);
+              } catch (e) {
+                core.warning(`Could not read CLA-SIGNATURES.md: ${e.message}`);
+              }
+            }
+
+            const state = accepted ? 'success' : 'failure';
+            await github.rest.repos.createCommitStatus({
+              ...context.repo,
+              sha: pr.head.sha,
+              state,
+              context: 'CLA / Godis CLA',
+              description: accepted
+                ? 'CLA accepted'
+                : 'CLA acceptance required — see CLA.md §8',
+            });
+
+            if (!accepted) {
+              const notice = `Hi @${author}, thanks for contributing! Before this PR can be merged, please accept the [Godis Contributor License Agreement](../blob/${context.payload.repository.default_branch}/CLA.md) by posting this comment (see CLA.md §8):\n\n\`\`\`\nI have read and accept the Godis Contributor License Agreement (CLA.md).\nFull legal name: <your name>\nEmail: <your email or GitHub handle>\nDate: <YYYY-MM-DD>\n\`\`\`\n\nA maintainer will record your acceptance in CLA-SIGNATURES.md.`;
+              const { data: comments } = await github.rest.issues.listComments({
+                ...context.repo,
+                issue_number: prNumber,
+                per_page: 100,
+              });
+              const alreadyAsked = comments.some(c => c.user?.type === 'Bot' && c.body?.includes('Godis Contributor License Agreement'));
+              if (!alreadyAsked) {
+                await github.rest.issues.createComment({
+                  ...context.repo,
+                  issue_number: prNumber,
+                  body: notice,
+                });
+              }
+            }

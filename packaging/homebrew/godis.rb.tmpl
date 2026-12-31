@@ -1,0 +1,20 @@
+# Homebrew Cask template for Godis. scripts/update-homebrew-cask.sh fills in
+# the version, repository and per-architecture sha256 values from a published
+# GitHub release and writes Casks/godis.rb into the tap checkout.
+cask "godis" do
+  version "__VERSION__"
+  sha256 arm:   "__ARM_SHA256__",
+         intel: "__INTEL_SHA256__"
+
+  on_arm do
+    url "https://github.com/__REPO__/releases/download/v#{version}/godis-#{version}-arm64.dmg"
+  end
+  on_intel do
+    url "https://github.com/__REPO__/releases/download/v#{version}/godis-#{version}-amd64.dmg"
+  end
+
+  name "Godis"
+  desc "Redis desktop client with on-demand key tree loading"
+  homepage "https://github.com/__REPO__"
+  app "Godis.app"
+end
