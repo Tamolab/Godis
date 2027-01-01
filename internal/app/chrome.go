@@ -88,6 +88,19 @@ func (a *App) brandMark() {
 	})
 }
 
+// donateButton opens the support dialog; it sits right before the theme
+// toggle in both top bars.
+func (a *App) donateButton() {
+	// Keep the brand accent at rest so the support entry is visible without
+	// adding width to the top bar or looking like an unread notification.
+	st := s.Of(iconBtnStyle,
+		s.Background(cAccentSoft), s.TextColor(cAccent),
+		s.Hover(s.Background(cAccentSoft2), s.TextColor(cAccentHover)),
+		s.Pressed(s.Background(cAccentDisabledBg)),
+	)
+	iconBtn(iconHeart, "Support Godis", "Support Godis", st, func() { a.donateOpen.Set(true) })
+}
+
 func (a *App) themeButton() {
 	ui.Dynamic(func() {
 		dark := a.darkNow
@@ -129,6 +142,7 @@ func (a *App) launcherTopBar() {
 		ui.Box().Style(s.Grow(1))
 		ui.Row().Style(s.Gap(9), s.Align(s.Center), s.NoShrink(true)).Children(func() {
 			ui.Button("New connection").Style(primaryBtnStyle, s.Height(32), s.Padding(0, 15)).OnClick(a.openNewConn)
+			a.donateButton()
 			a.themeButton()
 		})
 		ui.Show(func() bool { return windowControlsOnRight }, a.windowCaptionButtons)
@@ -212,6 +226,7 @@ func (a *App) workspaceTopBar() {
 			iconBtn(iconPower, "Disconnect", "Disconnect", iconBtnStyle, a.disconnect)
 			more := iconBtn(iconMore, "More actions", "More actions", iconBtnStyle, func() { a.moreOpen.Set(!a.moreOpen.Peek()) })
 			a.moreMenu(more)
+			a.donateButton()
 			a.themeButton()
 		})
 		ui.Show(func() bool { return windowControlsOnRight }, a.windowCaptionButtons)

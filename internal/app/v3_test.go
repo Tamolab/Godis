@@ -220,9 +220,15 @@ func TestReconnectAfterServerDrop(t *testing.T) {
 		t.Errorf("top bar should show the reconnecting badge: %q", tt.Texts())
 	}
 
-	// Bring it back on the same port: the session reconnects by itself.
+	// Bring it back on the same port (with a fresh dataset): the session
+	// reconnects by itself and reloads the key list.
 	gen := a.activeGen
 	cmd2 := startRedisOnPort(t, port)
+	seed2 := redis.NewClient(&redis.Options{Addr: addr})
+	if err := seed2.Set(context.Background(), "user:2", "bob", 0).Err(); err != nil {
+		t.Fatal(err)
+	}
+	seed2.Close()
 	pump(t, tt, "reconnected", func() bool {
 		return a.connected.Peek() && !a.reconnecting.Peek() && a.activeGen > gen && a.conn != nil && a.loader != nil &&
 			a.progress.Peek().Done && len(a.roots.Peek()) > 0 && a.nodes["db0\x00"] != nil

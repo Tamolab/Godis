@@ -276,8 +276,14 @@ func TestShots(t *testing.T) {
 	tt.Frame()
 	savePNG(t, tt.Image(), dir+"/15-about.png")
 
-	// Dark theme overview.
+	// Support / donation dialog.
 	a.aboutOpen.Set(false)
+	a.donateOpen.Set(true)
+	tt.Frame()
+	savePNG(t, tt.Image(), dir+"/16-donate.png")
+	a.donateOpen.Set(false)
+
+	// Dark theme overview.
 	a.toggleTheme()
 	tt.Frame()
 	savePNG(t, tt.Image(), dir+"/14-dark.png")

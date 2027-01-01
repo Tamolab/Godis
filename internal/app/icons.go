@@ -78,6 +78,7 @@ var (
 	iconExport  = mustSVGStroke(`<path d="M12 15V3m0 0-4 4m4-4 4 4"/><path d="M4 17v3h16v-3"/>`, 1.9)
 	iconMoon    = mustSVG(`<path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11Z"/>`)
 	iconSun     = mustSVG(`<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>`)
+	iconHeart   = mustSVG(`<path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>`)
 
 	// window controls (Windows / Linux)
 	iconMinimize = mustSVG(`<path d="M5 12h14"/>`)

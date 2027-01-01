@@ -42,8 +42,8 @@ func TestMainWindowHasNoOutlines(t *testing.T) {
 	}
 
 	// The explorer / inspector seam is plain white, no rule and no
-	// leftover gray sidebar fill.
-	for _, x := range []int{338, 339, 340, 341, 342} {
+	// leftover gray sidebar fill (the sidebar is 340 wide).
+	for _, x := range []int{340, 341, 342, 343, 344} {
 		for _, y := range []int{520, 600, 700, 780} {
 			if got := at(x, y); got != white {
 				t.Errorf("seam pixel (%d,%d) = %v, want white", x, y, got)

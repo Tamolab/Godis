@@ -12,6 +12,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -197,12 +198,50 @@ func freePortIn(t *testing.T, lo, hi int) int {
 	return 0
 }
 
+// clusterPorts records the data and bus ports handed out to cluster nodes
+// in this test binary, so a later node cannot reuse another node's bus port
+// as its data port.
+var (
+	clusterPortMu sync.Mutex
+	clusterPorts  = map[int]bool{}
+)
+
+// freeClusterPort picks a port whose cluster bus port (10000 above the data
+// port) is free as well and not already taken by another cluster node.
+func freeClusterPort(t *testing.T) int {
+	t.Helper()
+	clusterPortMu.Lock()
+	defer clusterPortMu.Unlock()
+	for tries := 0; tries < 200; tries++ {
+		p := freePortIn(t, 20000, 45000)
+		if clusterPorts[p] || clusterPorts[p+10000] {
+			continue
+		}
+		l1, err := net.Listen("tcp", "127.0.0.1:"+itoa(p))
+		if err != nil {
+			continue
+		}
+		l2, err := net.Listen("tcp", "127.0.0.1:"+itoa(p+10000))
+		if err != nil {
+			l1.Close()
+			continue
+		}
+		l1.Close()
+		l2.Close()
+		clusterPorts[p] = true
+		clusterPorts[p+10000] = true
+		return p
+	}
+	t.Fatal("no free cluster port")
+	return 0
+}
+
 func startRedis(t *testing.T, name string, args ...string) string {
 	t.Helper()
 	port := freePort(t)
 	if strings.Contains(strings.Join(args, " "), "cluster-enabled") {
 		// A cluster node's bus port is 10000 above its port.
-		port = freePortIn(t, 20000, 45000)
+		port = freeClusterPort(t)
 	}
 	dir := filepath.Join(t.TempDir(), name)
 	if err := os.MkdirAll(dir, 0o700); err != nil {
@@ -226,7 +265,9 @@ func startRedis(t *testing.T, name string, args ...string) string {
 		t.Fatalf("start redis-server: %v", err)
 	}
 	pw.Close()
+	readDone := make(chan struct{})
 	go func() {
+		defer close(readDone)
 		buf := make([]byte, 4096)
 		for {
 			n, err := pr.Read(buf)
@@ -241,6 +282,10 @@ func startRedis(t *testing.T, name string, args ...string) string {
 	t.Cleanup(func() {
 		_ = cmd.Process.Kill()
 		_ = cmd.Wait()
+		// The child held the only write end of the pipe, so the reader
+		// finishes once it has exited; wait for it before reading out.
+		<-readDone
+		_ = pr.Close()
 		if t.Failed() {
 			t.Logf("redis-server %s output:\n%s", name, out)
 		}
@@ -338,13 +383,19 @@ func TestStandaloneIntegration(t *testing.T) {
 		t.Errorf("a new connection must start read-only")
 	}
 
-	// Scopes: db0 and db1, with counts.
+	// Scopes: every database the server has, empty ones included, with
+	// counts; db0 and db1 hold the seeded keys.
 	scopes, err := c.Scopes(ctx)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(scopes) != 2 || scopes[0].ID != "db0" || scopes[0].Count != 8 || scopes[1].ID != "db1" || scopes[1].Count != 1 {
+	if len(scopes) < 2 || scopes[0].ID != "db0" || scopes[0].Count != 8 || scopes[1].ID != "db1" || scopes[1].Count != 1 {
 		t.Fatalf("scopes = %+v", scopes)
+	}
+	for i, s := range scopes[2:] {
+		if s.ID != "db"+itoa(i+2) || s.Count != 0 {
+			t.Errorf("empty database scope = %+v", s)
+		}
 	}
 	db0, db1 := scopes[0], scopes[1]
 

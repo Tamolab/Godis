@@ -262,6 +262,7 @@ type App struct {
 	entryValue *ui.Signal[string]
 	// floating panels and menus
 	aboutOpen      *ui.Signal[bool]
+	donateOpen     *ui.Signal[bool]
 	moreOpen       *ui.Signal[bool]
 	keyMenuOpen    *ui.Signal[bool]
 	dbMenuSignal   *ui.Signal[bool]
@@ -427,6 +428,7 @@ func New(initial []redisx.Profile, save func([]redisx.Profile) error) *App {
 		entryMeta:      ui.NewSignal(""),
 		entryValue:     ui.NewSignal(""),
 		aboutOpen:      ui.NewSignal(false),
+		donateOpen:     ui.NewSignal(false),
 		moreOpen:       ui.NewSignal(false),
 		keyMenuOpen:    ui.NewSignal(false),
 		connSwitchOpen: ui.NewSignal(false),

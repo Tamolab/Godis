@@ -4,6 +4,17 @@ A Redis desktop client built on [MyGo](https://mygo.run) **native UI** (no WebVi
 
 ![Godis workspace](images/screenshot.png)
 
+## Advantages
+
+| Area | Details |
+| --- | --- |
+| **Size · Lightweight** | No WebView or browser engine — drawn with Go + MyGo native controls; the macOS arm64 DMG is **6.5 MiB** (19.2 MB binary) |
+| **Performance · Large keyspaces** | Layered on-demand scanning, dedicated scan pool isolated from interactive reads, bounded memory, cached and incremental rendering |
+| **UI · Native feel** | Borderless single-panel layout, flat fills, light/dark themes that follow the system |
+| **Platforms · Everywhere** | macOS, Windows and Linux (arm64 + amd64) from one Go codebase |
+| **Security · Safe by default** | Read-only by default, TLS and SSH transport security, passwords kept in the system keychain |
+| **Features · Daily troubleshooting** | All connection modes, browsing and editing, search and batch actions, export and CLI history |
+
 ## Highlights
 
 - **Layered on-demand tree** — only databases (standalone) or master shards (cluster) load on connect; opening a node scans its next level with `SCAN MATCH prefix*`. No full keyspace pre-scan unless you set pre-expand depth to 1. Large scans cap their dedupe set at 100,000 keys, warn in a banner and can be **stopped** immediately (in-flight SCAN is cancelled; a stopped node keeps its children and offers "Scan again").
@@ -34,6 +45,14 @@ make build-all           # macOS (arm64 + amd64), Windows and Linux (amd64 + arm
 - Pre-expand depth 1 scans every database on connect — keep the default 0 for large databases. Stream views show the latest 100 entries.
 - SSH jump hosts do not verify fingerprints unless a `known_hosts` file is given; `ProxyJump` chains are not supported. Cluster replica reads are not routed; TLS exposes no min-version/ALPN settings.
 - Regex search (and `SCAN TYPE` on Redis < 6) filters on the client, so it may scan more keys than Literal / Glob. Empty databases need `CONFIG`; `SCAN TYPE` needs Redis 6+.
+
+## Support
+
+If Godis saves you time, consider supporting its development — the same options are available in the app from the heart button in the top bar, right before the theme toggle:
+
+| WeChat 赞赏 | PayPal |
+| :---: | :---: |
+| <img src="internal/app/assets/wechat-donate.png" alt="WeChat 赞赏" width="180"> | [Donate via PayPal](https://www.paypal.com/paypalme/wanjun0) |
 
 ## License & contributing
 

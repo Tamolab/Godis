@@ -71,6 +71,9 @@ func (a *App) confirmDelete(open *ui.Signal[bool], title string, desc func() str
 // about dialog
 // ---------------------------------------------------------------------------
 
+// aboutRepoURL is the project home shown in About and opened in the browser.
+const aboutRepoURL = "https://github.com/Tamolab/Godis"
+
 func (a *App) aboutDialogView() {
 	a.dlgDialog(a.aboutOpen, dlgSmallStyle, "", "",
 		func() {
@@ -84,6 +87,12 @@ func (a *App) aboutDialogView() {
 			ui.Text("Browse keyspaces, inspect values, and run commands across standalone, Sentinel, and Cluster Redis servers — read-only by default.").Style(
 				s.FontSize(12), s.TextColor(cInk2), s.LineHeight(1.6))
 			ui.Column().Style(s.Gap(6), s.Margin(14, 0, 18, 0)).Children(func() {
+				linkBtnStyle := s.Of(
+					s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(7),
+					s.Height(28), s.Padding(0, 10), s.Radius(8), s.BorderWidth(0),
+					s.Background(cWell), s.TextColor(cInk2), s.FontSize(11.5), s.FontWeight(s.Medium),
+					s.Hover(s.Background(cFill), s.TextColor(cInk)),
+				)
 				items := []struct {
 					k    string
 					rows [][]string
@@ -111,6 +120,19 @@ func (a *App) aboutDialogView() {
 						})
 					})
 				}
+				// Project home: show the repository URL and open it in the browser.
+				ui.Row().Style(s.Gap(8), s.Align(s.Center), s.Padding(4, 12, 4, 12)).Children(func() {
+					ui.Text("GitHub").Style(s.Width(76), s.NoShrink(true), s.FontSize(12), s.TextColor(cInk3))
+					ui.Button("").Label("Open GitHub repository").Tooltip(aboutRepoURL).Style(linkBtnStyle).
+						OnClick(func() {
+							if a.c != nil {
+								a.c.OpenURL(aboutRepoURL)
+							}
+						}).Children(func() {
+						ui.Icon(iconExport).Style(s.Width(12), s.Height(12))
+						ui.Text(aboutRepoURL).Style(s.Font(cMono), s.FontSize(11), s.TextColor(cInk2))
+					})
+				})
 				// Updates: a GitHub release check, or a note for installs
 				// that a package manager upgrades (Homebrew).
 				ui.Row().Style(s.Gap(8), s.Align(s.Center), s.Padding(4, 12, 4, 12)).Children(func() {
@@ -118,12 +140,8 @@ func (a *App) aboutDialogView() {
 					if a.updateNote != "" {
 						ui.Text(a.updateNote).Style(s.Font(cMono), s.FontSize(10.5), s.TextColor(cInk3), s.Grow(1), s.LineHeight(1.4))
 					} else {
-						ui.Button("Check for updates").Label("Check for updates").Tooltip("Check for a newer version of Godis").Style(
-							s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(7),
-							s.Height(28), s.Padding(0, 10), s.Radius(8), s.BorderWidth(0),
-							s.Background(cWell), s.TextColor(cInk2), s.FontSize(11.5), s.FontWeight(s.Medium),
-							s.Hover(s.Background(cFill), s.TextColor(cInk)),
-						).OnClick(a.checkForUpdates).Children(func() {
+						ui.Button("").Label("Check for updates").Tooltip("Check for a newer version of Godis").
+							Style(linkBtnStyle).OnClick(a.checkForUpdates).Children(func() {
 							ui.Icon(iconRefresh).Style(s.Width(12), s.Height(12))
 							ui.Text("Check for updates…").Style(s.FontSize(11.5))
 						})

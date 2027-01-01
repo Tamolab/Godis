@@ -57,7 +57,7 @@ func TestClusterSession(t *testing.T) {
 	}
 	pumpIdle(t, tt, a)
 	tt.Frame()
-	if !tt.HasText("3 masters") {
+	if !tt.HasText("3 master shards") {
 		t.Errorf("tree summary missing: %q", tt.Texts())
 	}
 	roots := a.roots.Peek()

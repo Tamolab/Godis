@@ -195,6 +195,69 @@ func TestClipNotes(t *testing.T) {
 	}
 }
 
+func TestDonateDialog(t *testing.T) {
+	a := New(nil, func([]redisx.Profile) error { return nil })
+	tt := ui.NewTester(a.View, 1200, 800)
+	defer tt.Close()
+	tt.Frame()
+	if err := tt.Click("Support Godis"); err != nil {
+		t.Fatalf("click Support Godis: %v", err)
+	}
+	pump(t, tt, "donate dialog", func() bool { return a.donateOpen.Peek() })
+	for _, txt := range []string{"Support Godis", "WeChat Pay", "PayPal"} {
+		if _, ok := tt.Find(txt); !ok {
+			t.Errorf("%q missing from donate dialog", txt)
+		}
+	}
+	if wechatQRBitmap == nil {
+		t.Error("WeChat donation QR code did not decode")
+	}
+	if err := tt.Click("Open PayPal"); err != nil {
+		t.Fatalf("click Open PayPal: %v", err)
+	}
+	tt.Frame()
+	if got := tt.OpenedURLs(); len(got) != 1 || got[0] != paypalURL {
+		t.Fatalf("opened URLs = %v, want [%s]", got, paypalURL)
+	}
+	if a.donateOpen.Peek() {
+		t.Fatal("donate dialog should close after opening PayPal")
+	}
+}
+
+func TestAboutRepoLink(t *testing.T) {
+	a := New(nil, func([]redisx.Profile) error { return nil })
+	tt := ui.NewTester(a.View, 1200, 800)
+	defer tt.Close()
+	tt.Frame()
+	a.aboutOpen.Set(true)
+	tt.Frame()
+	if _, ok := tt.Find(aboutRepoURL); !ok {
+		t.Fatalf("About should show %q", aboutRepoURL)
+	}
+	// The update button shows "Check for updates…" once; "Check for
+	// updates" may also appear once as the button's accessible label.
+	texts := tt.Texts()
+	updates, labels := 0, 0
+	for _, txt := range texts {
+		switch txt {
+		case "Check for updates…":
+			updates++
+		case "Check for updates":
+			labels++
+		}
+	}
+	if updates != 1 || labels > 1 {
+		t.Fatalf("update button texts: visible=%d label=%d, want 1 and ≤1 (%v)", updates, labels, texts)
+	}
+	if err := tt.Click("Open GitHub repository"); err != nil {
+		t.Fatalf("click GitHub link: %v", err)
+	}
+	tt.Frame()
+	if got := tt.OpenedURLs(); len(got) != 1 || got[0] != aboutRepoURL {
+		t.Fatalf("opened URLs = %v, want [%s]", got, aboutRepoURL)
+	}
+}
+
 func TestAboutShowsHomebrewNote(t *testing.T) {
 	a := New(nil, func([]redisx.Profile) error { return nil })
 	const note = "Homebrew install — run: brew upgrade --cask godis"
