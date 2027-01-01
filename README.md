@@ -28,6 +28,38 @@ A Redis desktop client built on [MyGo](https://mygo.run) **native UI** (no WebVi
 - **Native single-panel UI** — borderless, flat fills, light/dark follows the system with a session-only toggle in the top bar; keyboard navigation (`→` expand, `←` collapse, `Cmd/Ctrl+K` search, `Cmd/Ctrl+J` CLI, `Cmd/Ctrl+Enter` save, `Cmd/Ctrl+N` new connection, `Cmd/Ctrl+R` refresh).
 - **Lightweight update check & distribution** — About has **Check for updates…**, which asks the GitHub API for the latest release, compares versions and opens the release page to download the installer; Homebrew Cask installs skip the in-app check and show `brew upgrade --cask godis` instead. macOS and Windows builds can be code-signed and notarized through CI secrets.
 
+## Install
+
+Download the installer for your platform from the [latest release](https://github.com/Tamolab/Godis/releases/latest), or install from the terminal.
+
+### Homebrew Cask (macOS)
+
+```sh
+brew tap tamolab/tap
+brew install --cask --no-quarantine godis
+brew upgrade --cask godis      # upgrade to the latest version
+```
+
+`--no-quarantine` is needed while macOS builds are ad-hoc signed (no Apple notarization). Homebrew installs skip the in-app update check; About shows `brew upgrade --cask godis` instead.
+
+### Command-line download with `wget`
+
+You can also fetch a release asset directly from a terminal with `wget` (or `curl -L`). Set `VERSION` to the release you want:
+
+```sh
+VERSION=0.8.0
+BASE="https://github.com/Tamolab/Godis/releases/download/v${VERSION}"
+wget "${BASE}/godis-${VERSION}-arm64.dmg"   # macOS Apple Silicon
+```
+
+| Platform | Release asset |
+| --- | --- |
+| macOS (Apple Silicon / Intel) | `godis-<version>-arm64.dmg`, `godis-<version>-amd64.dmg` |
+| Windows (amd64 / arm64) | `godis-setup-<version>-amd64.exe`, `godis-setup-<version>-arm64.exe` |
+| Linux (amd64 / arm64) | `godis-<version>-linux-amd64.tar.gz` / `-arm64.tar.gz`, `godis_<version>_amd64.deb` / `_arm64.deb`, `godis-<version>-1.x86_64.rpm` / `-1.aarch64.rpm`, `install.sh` |
+
+On macOS, open the DMG and drag `Godis.app` into Applications (right-click → Open on first launch while the build is ad-hoc signed). On Linux, unpack the tarball or install the `.deb` / `.rpm`.
+
 ## Build & run
 
 Requires Go 1.27+ (the toolchain comes through `GOTOOLCHAIN`); no cgo. The MyGo build CLI is a pinned Go tool (`go tool mygo`).
