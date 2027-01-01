@@ -4,7 +4,7 @@ All notable changes to Godis are recorded here. The GitHub release body is
 shown in the in-app update dialog, so keep the release notes short and
 user-facing.
 
-## 0.1.0 - 2026-12-31
+## 0.8.0 - 2027-01-01
 
 ### Added
 
@@ -24,7 +24,10 @@ user-facing.
 - Lightweight in-app update check: About's **Check for updates…** queries
   the latest GitHub release, compares versions and opens the release page
   to download the installer; Homebrew Cask installs show
-  `brew upgrade --cask godis` instead.
+  `brew upgrade --cask godis` instead. About also links to the GitHub
+  repository.
+- Support button in the top bar (heart icon) with WeChat Pay QR code and
+  PayPal donation options, mirrored in the README.
 - Packaging for macOS (arm64 / amd64), Windows (amd64 / arm64) and Linux
   (amd64 / arm64), with AGPL-3.0-only licensing and a CLA for contributions.
 
