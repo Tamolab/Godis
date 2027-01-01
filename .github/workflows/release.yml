@@ -5,7 +5,7 @@ on:
     tags: ["v*"]
 
 permissions:
-  contents: write # create the draft release and upload artifacts and update files
+  contents: write # create the draft release and upload the installers
 
 jobs:
   draft-release:
@@ -50,18 +50,11 @@ jobs:
       APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
       WINDOWS_CERTIFICATE: ${{ secrets.WINDOWS_CERTIFICATE }}
       WINDOWS_CERTIFICATE_PASSWORD: ${{ secrets.WINDOWS_CERTIFICATE_PASSWORD }}
-      MYGO_UPDATER_PRIVATE_KEY: ${{ secrets.MYGO_UPDATER_PRIVATE_KEY }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
-      - name: Check the update signing key
-        run: |
-          test -n "$MYGO_UPDATER_PRIVATE_KEY" || {
-            echo "Add the MYGO_UPDATER_PRIVATE_KEY repository secret (contents of mygo-update.key)" >&2
-            exit 1
-          }
       - name: Install NSIS and osslsigncode, for the Windows installers
         if: matrix.name == 'Windows'
         run: sudo apt-get update && sudo apt-get install -y nsis osslsigncode
@@ -94,19 +87,41 @@ jobs:
           jq --arg cert "$RUNNER_TEMP/code-signing.pfx" '.windows.certificate = $cert' \
             mygo.json > mygo.json.tmp && mv mygo.json.tmp mygo.json
           echo "MYGO_WINDOWS_CERTIFICATE_PASSWORD=$WINDOWS_CERTIFICATE_PASSWORD" >> "$GITHUB_ENV"
-      # -upload builds the signed update archive, delta updates and manifest
-      # for each platform and uploads them with the installers to the draft.
-      - name: Build and upload
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: go tool mygo build -platform "${{ matrix.platform }}" -upload
+      - name: Build
+        run: go tool mygo build -platform "${{ matrix.platform }}"
       - name: List the artifacts
         run: ls -lh build/*/
+      # mygo build -upload is tied to MyGo's signed updater, which the app
+      # does not use; upload the installers to the draft release directly.
+      - name: Upload the artifacts to the draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          shopt -s nullglob
+          files=(
+            build/*/*.dmg
+            build/*/godis-setup-*.exe
+            build/*/*.deb
+            build/*/*.rpm
+            build/*/*.tar.gz
+          )
+          # The Linux install script is the same for every architecture.
+          if [ -f build/linux-amd64/install.sh ]; then
+            files+=(build/linux-amd64/install.sh)
+          fi
+          if [ "${#files[@]}" -eq 0 ]; then
+            echo "no artifacts found in build/" >&2
+            exit 1
+          fi
+          gh release upload "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --clobber "${files[@]}"
 
   publish:
     needs: build
     runs-on: ubuntu-latest
+    env:
+      HOMEBREW_TAP_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
     steps:
+      - uses: actions/checkout@v7
       - name: Publish the release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -116,3 +131,27 @@ jobs:
           else
             gh release edit "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --draft=false
           fi
+      # A release published with the workflow token does not trigger other
+      # workflows (so homebrew.yml will not run), hence the cask is updated
+      # here for stable tags. homebrew.yml still covers manual releases.
+      - name: Update the Homebrew cask
+        if: ${{ !contains(github.ref_name, '-') }}
+        run: |
+          if [ -z "$HOMEBREW_TAP_TOKEN" ]; then
+            echo "HOMEBREW_TAP_TOKEN is not set; skipping the Homebrew tap update"
+            exit 0
+          fi
+          version="${GITHUB_REF_NAME#v}"
+          tap="$RUNNER_TEMP/tap"
+          git clone "https://x-access-token:${HOMEBREW_TAP_TOKEN}@github.com/Tamolab/homebrew-tap.git" "$tap"
+          scripts/update-homebrew-cask.sh "$version" "$tap"
+          cd "$tap"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Casks/godis.rb
+          if git diff --cached --quiet; then
+            echo "cask already up to date"
+            exit 0
+          fi
+          git commit -m "godis ${version}"
+          git push

@@ -1,19 +1,14 @@
 {
   "name": "Godis",
   "slug": "godis",
-  "identifier": "com.badnotes.godis",
+  "identifier": "com.tamolab.godis",
   "version": "0.1.0",
-  "copyright": "© 2026 badnotes",
+  "copyright": "© 2026 tamolab",
   "license": "AGPL-3.0-only",
-  "publisher": "badnotes",
+  "publisher": "tamolab",
   "main": "./cmd/godis",
   "out": "build",
   "resources": ["LICENSE", "NOTICE", "LICENSING.md"],
-  "updates": {
-    "publicKey": "jpnLTfRejBSGCfUm3Y/w38K8XaSx2gl7/ZVe4kvteIk=",
-    "github": "badnotes/Godedis",
-    "changelog": "CHANGELOG.md"
-  },
   "macos": {
     "minimumSystemVersion": "13.0",
     "infoPlist": {
@@ -22,7 +17,7 @@
   },
   "linux": {
     "webview": false,
-    "maintainer": "badnotes",
+    "maintainer": "tamolab",
     "comment": "Redis desktop client with on-demand key tree loading",
     "categories": ["Development", "Database"],
     "command": "godis"

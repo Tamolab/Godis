@@ -111,8 +111,8 @@ func (a *App) aboutDialogView() {
 						})
 					})
 				}
-				// Updates: the updater plugin's native window, or a note for
-				// installs that a package manager upgrades (Homebrew).
+				// Updates: a GitHub release check, or a note for installs
+				// that a package manager upgrades (Homebrew).
 				ui.Row().Style(s.Gap(8), s.Align(s.Center), s.Padding(4, 12, 4, 12)).Children(func() {
 					ui.Text("Updates").Style(s.Width(76), s.NoShrink(true), s.FontSize(12), s.TextColor(cInk3))
 					if a.updateNote != "" {
@@ -123,11 +123,7 @@ func (a *App) aboutDialogView() {
 							s.Height(28), s.Padding(0, 10), s.Radius(8), s.BorderWidth(0),
 							s.Background(cWell), s.TextColor(cInk2), s.FontSize(11.5), s.FontWeight(s.Medium),
 							s.Hover(s.Background(cFill), s.TextColor(cInk)),
-						).OnClick(func() {
-							if a.checkUpdates != nil {
-								a.checkUpdates()
-							}
-						}).Children(func() {
+						).OnClick(a.checkForUpdates).Children(func() {
 							ui.Icon(iconRefresh).Style(s.Width(12), s.Height(12))
 							ui.Text("Check for updates…").Style(s.FontSize(11.5))
 						})
@@ -140,4 +136,35 @@ func (a *App) aboutDialogView() {
 			ui.Button("Done").Style(primaryBtnStyle).OnClick(func() { a.aboutOpen.Set(false) })
 		},
 	)
+}
+
+// updateDialogView is shown when the release check finds a newer version:
+// it names the version and offers to open the release page, where the
+// installer is downloaded by hand.
+func (a *App) updateDialogView() {
+	ui.DialogBase(a.updateOpen, func(back, panel ui.Element) {
+		back.Style(dlgBackdropStyle)
+		panel.Style(dlgSmallStyle)
+		ui.Row().Style(s.Align(s.Start), s.Gap(12)).Children(func() {
+			ui.Text(func() string { return a.updateTitle.Get() }).Style(dlgTitleStyle, s.Grow(1))
+			dlgButtonClose(func() { a.updateOpen.Set(false) })
+		})
+		ui.Text(func() string { return a.updateDesc.Get() }).Style(dlgDescStyle)
+		ui.Show(func() bool { return a.updateNotes.Get() != "" }, func() {
+			ui.ScrollView().Style(s.Width(s.Fill), s.MaxHeight(160), s.Margin(0, 0, 16, 0)).Children(func() {
+				ui.Text(func() string { return a.updateNotes.Get() }).Style(
+					s.FontSize(11.5), s.TextColor(cInk2), s.LineHeight(1.55), s.BreakAll(true))
+			})
+		})
+		ui.Row().Style(dlgFootStyle).Children(func() {
+			ui.Spacer()
+			ui.Button("Later").Style(ghostBtnStyle).OnClick(func() { a.updateOpen.Set(false) })
+			ui.Button("Open release page").Style(primaryBtnStyle).OnClick(func() {
+				if u := a.updateURL.Peek(); u != "" && a.c != nil {
+					a.c.OpenURL(u)
+				}
+				a.updateOpen.Set(false)
+			})
+		})
+	})
 }

@@ -11,6 +11,7 @@ import (
 
 	"godis/internal/redisx"
 	"godis/internal/tree"
+	"godis/internal/updatecheck"
 )
 
 // TreeNode is the UI's mirror of one node of the key tree. Structure
@@ -221,11 +222,18 @@ type App struct {
 	// problems found while loading the saved connections.
 	startupNotice string
 
-	// checkUpdates opens the native update window from About; nil when
-	// this install updates another way (Homebrew), in which case
-	// updateNote tells the user what to run instead.
-	checkUpdates func()
+	// checkUpdates queries the release feed from About; nil when this
+	// install updates another way (Homebrew), in which case updateNote
+	// tells the user what to run instead.
+	checkUpdates func(context.Context, string) (updatecheck.Result, error)
 	updateNote   string
+	// update dialog state: filled in when a newer release is found.
+	updateBusy  *ui.Signal[bool]
+	updateOpen  *ui.Signal[bool]
+	updateTitle *ui.Signal[string]
+	updateDesc  *ui.Signal[string]
+	updateNotes *ui.Signal[string]
+	updateURL   *ui.Signal[string]
 
 	// ---- redesign state ----
 	// themePref is "" (follow the desktop), "light" or "dark"; the theme
@@ -431,6 +439,12 @@ func New(initial []redisx.Profile, save func([]redisx.Profile) error) *App {
 		ioRedact:       ui.NewSignal(true),
 		ioText:         ui.NewSignal(""),
 		ioErr:          ui.NewSignal(""),
+		updateBusy:     ui.NewSignal(false),
+		updateOpen:     ui.NewSignal(false),
+		updateTitle:    ui.NewSignal(""),
+		updateDesc:     ui.NewSignal(""),
+		updateNotes:    ui.NewSignal(""),
+		updateURL:      ui.NewSignal(""),
 	}
 	return a
 }
@@ -464,9 +478,10 @@ func (a *App) Layout() redisx.Layout {
 func (a *App) SetLayoutSaver(save func(redisx.Layout) error) { a.layoutSave = save }
 
 // SetUpdateChecker sets the action behind About's "Check for updates…"
-// button. A nil fn hides the button and shows note instead, for installs
-// whose updates belong to a package manager (Homebrew).
-func (a *App) SetUpdateChecker(fn func(), note string) {
+// button: it receives the running version and returns the latest release.
+// A nil fn hides the button and shows note instead, for installs whose
+// updates belong to a package manager (Homebrew).
+func (a *App) SetUpdateChecker(fn func(context.Context, string) (updatecheck.Result, error), note string) {
 	a.checkUpdates = fn
 	a.updateNote = note
 }

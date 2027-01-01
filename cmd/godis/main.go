@@ -9,23 +9,22 @@ import (
 	"os"
 
 	"github.com/egoist/mygo"
-	"github.com/egoist/mygo/plugins/updater"
 	"github.com/egoist/mygo/ui"
 
 	"godis/internal/app"
 	"godis/internal/redisx"
+	"godis/internal/updatecheck"
 	"godis/internal/version"
 )
 
 func main() {
 	mygo.App.SetName("Godis")
 	mygo.App.SetVersion(version.Version)
-	// The updater plugin supplies the native update window and background
-	// checks against the GitHub releases configured in mygo.json. Homebrew
-	// installs skip automatic checks and are upgraded through Homebrew so
-	// its Caskroom records stay in step with the app on disk.
+	// About's "Check for updates…" asks GitHub for the latest release and
+	// opens its page; Homebrew installs are upgraded through Homebrew so its
+	// Caskroom records stay in step with the app on disk, so they show the
+	// brew command instead of checking.
 	brew := installedByHomebrew()
-	mygo.Use(updater.New(updater.Options{DisableAutomaticChecks: brew}))
 	// Passwords go to the system's credential store when it takes them;
 	// connections.json keeps only the rest of each connection.
 	redisx.SetSecretStore(keychain{s: mygo.Secrets})
@@ -37,7 +36,8 @@ func main() {
 	if brew {
 		a.SetUpdateChecker(nil, "Homebrew install — run: brew upgrade --cask godis")
 	} else {
-		a.SetUpdateChecker(updater.CheckForUpdates, "")
+		checker := updatecheck.Client{Repo: "Tamolab/Godis"}
+		a.SetUpdateChecker(checker.Check, "")
 	}
 	// Pane widths the user dragged last time, saved again as they change.
 	a.SetLayout(redisx.LoadLayout())

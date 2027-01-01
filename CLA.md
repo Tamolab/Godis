@@ -1,6 +1,6 @@
 # Godis Contributor License Agreement
 
-Version 1.0 · Effective 2026-12-30 · Copyright holder: **badnotes** (the "Maintainer")
+Version 1.0 · Effective 2026-12-30 · Copyright holder: **Tamlab** (the "Maintainer")
 
 Thank you for contributing to Godis. Godis is currently distributed as open-source software under the **GNU Affero General Public License v3.0 only (`AGPL-3.0-only`, see [`LICENSE`](LICENSE))**. To keep the project sustainable, the Maintainer intends to offer **commercial licenses** in the future (dual licensing). Because a commercial license cannot be granted using only AGPL-3.0 terms, every contributor must accept this Contributor License Agreement ("CLA").
 

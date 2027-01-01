@@ -15,6 +15,7 @@ func (a *App) dialogs() {
 	a.transferDialogs()
 	a.alerts()
 	a.aboutDialogView()
+	a.updateDialogView()
 	a.entryDialogView()
 }
 

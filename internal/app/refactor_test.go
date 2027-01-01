@@ -1,12 +1,16 @@
 package app
 
 import (
+	"context"
+	"errors"
+	"strings"
 	"testing"
 
 	"github.com/egoist/mygo/ui"
 
 	"godis/internal/redisx"
 	"godis/internal/tree"
+	"godis/internal/updatecheck"
 )
 
 // The key type index is scope-qualified: a key in one database must not
@@ -89,8 +93,17 @@ func TestThemeButtonFollowsToggle(t *testing.T) {
 
 func TestAboutCheckForUpdates(t *testing.T) {
 	a := New(nil, func([]redisx.Profile) error { return nil })
-	called := false
-	a.SetUpdateChecker(func() { called = true }, "")
+	var gotCurrent string
+	a.SetUpdateChecker(func(ctx context.Context, current string) (updatecheck.Result, error) {
+		gotCurrent = current
+		return updatecheck.Result{
+			Current:   current,
+			Latest:    "9.9.9",
+			Available: true,
+			URL:       "https://github.com/Tamolab/Godis/releases/tag/v9.9.9",
+			Notes:     "Release notes",
+		}, nil
+	}, "")
 	tt := ui.NewTester(a.View, 1200, 800)
 	defer tt.Close()
 	tt.Frame()
@@ -99,8 +112,86 @@ func TestAboutCheckForUpdates(t *testing.T) {
 	if err := tt.Click("Check for updates"); err != nil {
 		t.Fatalf("click Check for updates: %v", err)
 	}
-	if !called {
-		t.Fatal("Check for updates did not invoke the update checker")
+	pump(t, tt, "update dialog", func() bool { return a.updateOpen.Peek() })
+	if gotCurrent == "" {
+		t.Fatal("update checker did not receive the running version")
+	}
+	if _, ok := tt.Find("Update available"); !ok {
+		t.Fatal("Update available dialog missing")
+	}
+	if _, ok := tt.Find("Release notes"); !ok {
+		t.Fatal("release notes missing from update dialog")
+	}
+	if a.aboutOpen.Peek() {
+		t.Fatal("About should close when the update dialog opens")
+	}
+	if err := tt.Click("Open release page"); err != nil {
+		t.Fatalf("click Open release page: %v", err)
+	}
+	tt.Frame()
+	if got := tt.OpenedURLs(); len(got) != 1 || got[0] != "https://github.com/Tamolab/Godis/releases/tag/v9.9.9" {
+		t.Fatalf("opened URLs = %v", got)
+	}
+	if a.updateOpen.Peek() {
+		t.Fatal("update dialog should close after opening the release page")
+	}
+}
+
+func TestUpdateCheckUpToDate(t *testing.T) {
+	a := New(nil, func([]redisx.Profile) error { return nil })
+	a.SetUpdateChecker(func(ctx context.Context, current string) (updatecheck.Result, error) {
+		return updatecheck.Result{Current: current, Latest: current}, nil
+	}, "")
+	tt := ui.NewTester(a.View, 1200, 800)
+	defer tt.Close()
+	tt.Frame()
+	a.aboutOpen.Set(true)
+	tt.Frame()
+	if err := tt.Click("Check for updates"); err != nil {
+		t.Fatalf("click Check for updates: %v", err)
+	}
+	pump(t, tt, "up to date toast", func() bool {
+		_, ok := tt.Find("You're up to date")
+		return ok
+	})
+	if a.updateOpen.Peek() {
+		t.Fatal("update dialog should not open when already up to date")
+	}
+}
+
+func TestUpdateCheckFailure(t *testing.T) {
+	a := New(nil, func([]redisx.Profile) error { return nil })
+	a.SetUpdateChecker(func(ctx context.Context, current string) (updatecheck.Result, error) {
+		return updatecheck.Result{}, errors.New("network unreachable")
+	}, "")
+	tt := ui.NewTester(a.View, 1200, 800)
+	defer tt.Close()
+	tt.Frame()
+	a.aboutOpen.Set(true)
+	tt.Frame()
+	if err := tt.Click("Check for updates"); err != nil {
+		t.Fatalf("click Check for updates: %v", err)
+	}
+	pump(t, tt, "failure toast", func() bool {
+		_, ok := tt.Find("Update check failed")
+		return ok
+	})
+	if !a.aboutOpen.Peek() {
+		t.Fatal("About should stay open when the check fails")
+	}
+}
+
+func TestClipNotes(t *testing.T) {
+	if got := clipNotes("  hello  ", 20); got != "hello" {
+		t.Fatalf("clipNotes short = %q", got)
+	}
+	long := strings.Repeat("a", 20) + "中文"
+	got := clipNotes(long, 21)
+	if !strings.HasSuffix(got, "…") || len(got) > 21+len("…") {
+		t.Fatalf("clipNotes long = %q (len %d)", got, len(got))
+	}
+	if strings.Contains(got, "\ufffd") {
+		t.Fatalf("clipNotes cut a UTF-8 rune: %q", got)
 	}
 }
 

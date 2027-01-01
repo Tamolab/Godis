@@ -9,7 +9,9 @@ permissions:
 
 jobs:
   bump-cask:
-    # Prereleases stay on GitHub only; stable releases update the tap.
+    # Covers releases published outside release.yml (e.g. from the GitHub UI).
+    # Releases published by the Release workflow update the tap directly,
+    # because the workflow token does not trigger other workflows.
     if: github.event.release.prerelease == false
     runs-on: ubuntu-latest
     env:
@@ -19,14 +21,14 @@ jobs:
       - name: Check the tap token
         if: env.HOMEBREW_TAP_TOKEN == ''
         run: echo "HOMEBREW_TAP_TOKEN is not set; skipping the Homebrew tap update"
-      - name: Update the cask in badnotes/homebrew-tap
+      - name: Update the cask in Tamolab/homebrew-tap
         if: env.HOMEBREW_TAP_TOKEN != ''
         env:
           TAG: ${{ github.event.release.tag_name }}
         run: |
           version="${TAG#v}"
           tap="$RUNNER_TEMP/tap"
-          git clone "https://x-access-token:${HOMEBREW_TAP_TOKEN}@github.com/badnotes/homebrew-tap.git" "$tap"
+          git clone "https://x-access-token:${HOMEBREW_TAP_TOKEN}@github.com/Tamolab/homebrew-tap.git" "$tap"
           scripts/update-homebrew-cask.sh "$version" "$tap"
           cd "$tap"
           git config user.name "github-actions[bot]"

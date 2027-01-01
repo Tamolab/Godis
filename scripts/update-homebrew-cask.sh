@@ -4,7 +4,7 @@
 #
 #   scripts/update-homebrew-cask.sh <version> <tap-checkout>
 #
-# GITHUB_REPOSITORY overrides the source repository (default badnotes/Godedis).
+# GITHUB_REPOSITORY overrides the source repository (default Tamolab/Godis).
 set -euo pipefail
 
 if [ "$#" -ne 2 ]; then
@@ -14,7 +14,7 @@ fi
 
 version="${1#v}"
 tap="$2"
-repo="${GITHUB_REPOSITORY:-badnotes/Godedis}"
+repo="${GITHUB_REPOSITORY:-Tamolab/Godis}"
 root="$(cd "$(dirname "$0")/.." && pwd)"
 template="$root/packaging/homebrew/godis.rb.tmpl"
 base="https://github.com/${repo}/releases/download/v${version}"

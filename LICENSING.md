@@ -12,7 +12,7 @@ This is a summary, not legal advice; the `LICENSE` file is the authoritative ter
 
 ## Commercial edition (future)
 
-The Maintainer (`badnotes`) intends to offer **separate commercial licenses** for organizations that:
+The Maintainer (`Tamolab`) intends to offer **separate commercial licenses** for organizations that:
 
 - want to distribute Godis or derivative works under proprietary / closed-source terms,
 - integrate Godis into commercial products or services without AGPL source-disclosure obligations, or
@@ -35,4 +35,4 @@ The CLA does not take away anyone's rights under AGPL-3.0 to the open-source cod
 
 - **Third-party dependencies** (MyGo, go-redis, and other Go modules listed in `go.mod`) keep their own licenses; see their respective repositories.
 - **Trademarks**: the Godis name, logos, and brand assets in `docs/brand/` are not licensed by `LICENSE` or `CLA.md`.
-- Copyright: `© 2026 badnotes`.
+- Copyright: `© 2026 Tamolab`.
